@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>brat, in context</title>
+<style>
+:root{--lime:#8ace00;--moss:#2f4a0c;--deep:#0c1706;--cream:#f1f5e4;--ink:#101a07}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--deep);color:var(--cream);font-family:Arial,Helvetica,sans-serif}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+
+/* header + tabs */
+#top{position:fixed;left:0;right:0;top:0;z-index:6;height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px;background:rgba(12,23,6,.8);backdrop-filter:blur(6px);border-bottom:1px solid rgba(241,245,228,.18)}
+#top .name{font-size:14px;font-weight:700;white-space:nowrap}
+#tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+#tabs button{background:none;border:0;color:var(--cream);opacity:.6;padding:8px 10px;font-size:13px;white-space:nowrap}
+#tabs button[aria-selected="true"]{opacity:1;color:var(--lime);font-weight:700}
+
+/* hall */
+#hall{height:100%;display:flex;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+#hall::-webkit-scrollbar{display:none}
+.zone{position:relative;flex:0 0 auto;width:max(100vw,640px);height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:64px 24px 88px;overflow:hidden}
+.room{width:auto;min-width:100vw;flex-direction:row;padding:64px 90px 88px}
+.bg{position:absolute;inset:-8px;background-size:cover;background-position:center;background-image:linear-gradient(180deg,var(--c1),var(--c2));filter:saturate(calc(1 - var(--e) * .7)) blur(calc(var(--e) * 2px))}
+.grain{position:absolute;inset:0;pointer-events:none;mix-blend-mode:overlay;opacity:calc(var(--e) * .55);background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.spot{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 60% 60% at 50% 40%,rgba(255,255,255,calc(.28 - var(--e) * .2)),transparent 75%)}
+.floor{position:absolute;left:0;right:0;bottom:80px;height:1px;background:rgba(0,0,0,.35)}
+
+/* gallery wall */
+.wall{position:relative;display:flex;align-items:center;gap:44px}
+.label{flex:0 0 auto;width:190px;padding:16px;background:var(--cream);color:var(--ink);font-size:13px;line-height:1.45}
+.label b{display:block;font-size:44px;letter-spacing:-.04em;line-height:1}
+.label strong{display:block;margin:10px 0 4px;font-size:15px}
+.item{flex:0 0 auto;display:flex;flex-direction:column;align-items:center}
+.frame{position:relative;padding:14px;background:var(--cream);box-shadow:0 16px 34px rgba(0,0,0,.38)}
+.frame blockquote{margin:0 !important}
+.f-gilt{border:9px solid #b8962e;border-image:linear-gradient(135deg,#f0dc8a,#9a7a22 45%,#f4e29a 60%,#8a6a1a) 1}
+.f-black{border:10px solid #151a10}
+.f-wood{border:10px solid #5b3b1c}
+.frame img{display:block;height:auto}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px;border:1px dashed rgba(16,26,7,.45);color:var(--ink);text-align:center;font-size:13px}
+.empty small{opacity:.65}
+.placard{width:100%;margin-top:14px;padding:8px 12px;background:var(--cream);color:var(--ink);font-size:12px;line-height:1.4}
+.placard b{display:block;font-size:13px}
+.placard span{display:block;opacity:.75}
+
+/* intro, outro, panels */
+.intro{color:var(--ink)}
+.intro h1{position:relative;margin:0;font-size:clamp(110px,24vw,300px);line-height:.9;letter-spacing:-.06em;font-weight:700;color:#000;filter:blur(2.4px)}
+.intro p{position:relative;max-width:34ch;margin:22px 0 0;font-size:17px;line-height:1.45;text-align:center}
+.outro p{position:relative;max-width:30ch;text-align:center;font-size:15px;line-height:1.5;opacity:.8}
+#panel{display:none;height:100%;align-items:center;justify-content:center;padding:64px 24px;text-align:center;background:linear-gradient(180deg,var(--moss),var(--deep));font-size:15px}
+
+/* timeline */
+#timeline{position:fixed;left:0;right:0;bottom:0;z-index:5;height:72px;display:flex;align-items:center;justify-content:center;gap:clamp(10px,3vw,34px);padding:0 16px;background:rgba(12,23,6,.82);backdrop-filter:blur(6px);border-top:1px solid rgba(241,245,228,.18)}
+#bar{position:absolute;left:0;top:-1px;height:2px;width:0;background:var(--lime)}
+#timeline button{font-size:13px;color:var(--cream);opacity:.55;background:none;border:0;padding:10px 6px}
+#timeline button[aria-current="true"]{opacity:1;color:var(--lime);font-weight:700}
+
+@media (prefers-reduced-motion:reduce){#hall{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header id="top">
+  <span class="name">brat, in context</span>
+  <nav id="tabs" role="tablist" aria-label="Sections"></nav>
+</header>
+<main id="hall" tabindex="0" aria-label="Exhibition hall. Scroll sideways."></main>
+<section id="panel"></section>
+<nav id="timeline" aria-label="Timeline"><div id="bar"></div></nav>
+
+<script>
+/* ============ EDIT THIS SECTION ============ */
+
+/* Tab names. The first tab is this brat exhibition; rename the others when you build them. */
+const TABS = ["brat", "Tab two", "Tab three", "Tab four"];
+/* Rooms. Each room is one wall with several framed items.
+   { k:"tt",  url:"https://www.tiktok.com/@user/video/123...", title, creator, note, frame }
+   { k:"img", src:"img/pic.jpg", w:240, title, creator, note, frame }
+   frame (optional): "gilt", "black", or "wood". bg (room level, optional): image path for the wall. */
+const ROOMS = [
+  { year: "2024", title: "Room title", note: "A line about this room.", bg: "",
+    items: [ { k: "tt", url: "" }, { k: "img", src: "", w: 240 }, { k: "tt", url: "" } ] },
+  { year: "2025", title: "Room title", note: "A line about this room.", bg: "",
+    items: [ { k: "img", src: "", w: 220 }, { k: "tt", url: "" }, { k: "tt", url: "" }, { k: "img", src: "", w: 200 } ] },
+  { year: "2026", title: "Room title", note: "A line about this room.", bg: "",
+    items: [ { k: "tt", url: "" }, { k: "img", src: "", w: 260 } ] }
+];
+/* ============ END EDIT SECTION ============ */
+
+const $ = id => document.getElementById(id);
+const hall = $('hall'), tl = $('timeline'), bar = $('bar'), panel = $('panel');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function wash(e){
+  const sat = Math.round(100 - e * 72), l = Math.round(42 - e * 24);
+  return `--e:${e};--c1:hsl(80,${sat}%,${l}%);--c2:hsl(88,${sat}%,${Math.max(l - 12, 6)}%)`;
+}
+const layers = b => `<div class="bg"${b ? ` style="background-image:linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.12)),url('${esc(b)}')"` : ''}></div><div class="grain"></div><div class="spot"></div><div class="floor"></div>`;
+
+let usesTikTok = false;
+function item(it, i){
+  const fr = it.frame || ['gilt', 'black', 'wood'][i % 3];
+  let inner, width;
+  if (it.k === 'tt') {
+    const m = (it.url || '').match(/video\/(\d+)/);
+    width = 373;
+    if (m) { usesTikTok = true; inner = `<blockquote class="tiktok-embed" cite="${esc(it.url)}" data-video-id="${m[1]}" style="max-width:325px;min-width:325px"><section></section></blockquote>`; }
+    else inner = `<div class="empty" style="width:325px;min-height:560px"><span>This object is not on display.</span><small>Add a TikTok link in ROOMS.</small></div>`;
+  } else {
+    const w = it.w || 240; width = w + 48;
+    inner = it.src ? `<img src="${esc(it.src)}" alt="${esc(it.title || '')}" style="width:${w}px">`
+      : `<div class="empty" style="width:${w}px;min-height:${Math.round(w * 1.25)}px"><span>Picture not hung yet.</span><small>Add an image path in ROOMS.</small></div>`;
+  }
+  const dy = [0, -26, 22][i % 3];
+  return `<div class="item" style="width:${width}px;transform:translateY(${dy}px)"><div class="frame f-${fr}">${inner}</div><div class="placard"><b>${esc(it.title || 'Untitled')}</b><span>${esc(it.creator || '@creator')}</span><span>${esc(it.note || 'One line of context.')}</span></div></div>`;
+}
+
+let html = `<section class="zone intro" style="${wash(0)}">${layers('')}<h1>brat</h1><p>An exhibition of what the internet remembered, and what it quietly dropped along the way.</p></section>`;
+ROOMS.forEach((r, i) => {
+  const e = +(0.1 + (i / Math.max(ROOMS.length - 1, 1)) * 0.85).toFixed(2);
+  html += `<section class="zone room" data-year="${esc(r.year)}" style="${wash(e)}">${layers(r.bg)}<div class="wall"><div class="label"><b>${esc(r.year)}</b><strong>${esc(r.title)}</strong>${esc(r.note)}</div>${r.items.map(item).join('')}</div></section>`;
+});
+html += `<section class="zone outro" style="${wash(1)}">${layers('')}<p>The hall ends here. Whatever was said around these objects is not on the wall.</p></section>`;
+hall.innerHTML = html;
+
+if (usesTikTok) { const s = document.createElement('script'); s.src = 'https://www.tiktok.com/embed.js'; s.async = true; document.body.appendChild(s); }
+
+/* fit tall walls to short screens */
+function fit(){
+  const z = Math.max(.5, Math.min(1, (innerHeight - 150) / 780));
+  document.querySelectorAll('.wall').forEach(w => w.style.zoom = z);
+  sync();
+}
+
+/* timeline */
+const dated = [...hall.querySelectorAll('.room')];
+dated.forEach(z => {
+  const b = document.createElement('button');
+  b.textContent = z.dataset.year;
+  b.onclick = () => hall.scrollTo({ left: z.offsetLeft, behavior: 'smooth' });
+  tl.appendChild(b);
+});
+function sync(){
+  const max = hall.scrollWidth - hall.clientWidth;
+  bar.style.width = (max > 0 ? hall.scrollLeft / max * 100 : 0) + '%';
+  const c = hall.scrollLeft + hall.clientWidth / 2;
+  const idx = dated.findIndex(z => c >= z.offsetLeft && c < z.offsetLeft + z.offsetWidth);
+  tl.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-current', i === idx ? 'true' : 'false'));
+}
+hall.addEventListener('scroll', sync, { passive: true });
+addEventListener('resize', fit);
+
+/* tabs */
+let tab = 0;
+const tabs = $('tabs');
+TABS.forEach((t, i) => {
+  const b = document.createElement('button');
+  b.setAttribute('role', 'tab'); b.textContent = t;
+  b.onclick = () => show(i);
+  tabs.appendChild(b);
+});
+function show(i){
+  tab = i;
+  [...tabs.children].forEach((b, j) => b.setAttribute('aria-selected', j === i));
+  const home = i === 0;
+  hall.style.display = home ? 'flex' : 'none';
+  tl.style.display = home ? 'flex' : 'none';
+  panel.style.display = home ? 'none' : 'flex';
+  if (!home) panel.textContent = TABS[i] + ' isn’t built yet.';
+  if (home) fit();
+}
+
+/* wheel and keys move the hall sideways (home tab only) */
+hall.addEventListener('wheel', ev => {
+  if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX)) { hall.scrollLeft += ev.deltaY; ev.preventDefault(); }
+}, { passive: false });
+addEventListener('keydown', ev => {
+  if (tab !== 0) return;
+  if (ev.key === 'ArrowRight') hall.scrollBy({ left: innerWidth * .8, behavior: 'smooth' });
+  if (ev.key === 'ArrowLeft') hall.scrollBy({ left: -innerWidth * .8, behavior: 'smooth' });
+});
+
+show(0);
+</script>
+</body>
+</html>
